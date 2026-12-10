@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Banc d'essai API · DriveSync</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            color: #172033;
+            background: #f3f5f9;
+            font-synthesis: none;
+        }
+
+        * { box-sizing: border-box; }
+        body { max-width: 1180px; margin: 0 auto; padding: 28px 20px 60px; }
+        h1 { margin: 0 0 8px; font-size: clamp(1.7rem, 3vw, 2.3rem); }
+        h2 { margin: 0 0 16px; font-size: 1.15rem; }
+        p { color: #596579; line-height: 1.5; }
+        code, pre, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+        .intro { margin: 0 0 22px; }
+        .toolbar, .actions, .inline { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; }
+        .toolbar { padding: 14px; margin: 20px 0; background: #fff; border: 1px solid #dfe4ed; border-radius: 12px; }
+        .toolbar label { flex: 1 1 340px; }
+        .status { padding: 8px 11px; border-radius: 999px; background: #edf0f5; color: #596579; font-size: .9rem; }
+        .status.ok { background: #e6f7ed; color: #14743c; }
+        .status.error { background: #fff0ef; color: #a52e26; }
+        .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+        .card { min-width: 0; padding: 20px; background: #fff; border: 1px solid #dfe4ed; border-radius: 12px; box-shadow: 0 3px 12px #17203308; }
+        .wide { grid-column: 1 / -1; }
+        .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        label { display: grid; gap: 6px; color: #465166; font-size: .9rem; }
+        input, select, textarea, button { font: inherit; }
+        input, select, textarea { width: 100%; padding: 9px 10px; color: #172033; background: #fff; border: 1px solid #cbd2df; border-radius: 7px; }
+        input:focus, select:focus, textarea:focus { outline: 2px solid #9db9ff; border-color: #527ee8; }
+        input[type="file"] { padding: 7px; }
+        textarea { min-height: 150px; resize: vertical; }
+        button { min-height: 38px; padding: 8px 12px; color: #fff; background: #315ed4; border: 0; border-radius: 7px; cursor: pointer; }
+        button:hover { background: #244cb4; }
+        button.secondary { color: #29364d; background: #e9edf4; }
+        button.secondary:hover { background: #dce2ed; }
+        button.danger { color: #a52e26; background: #fff0ef; }
+        button.danger:hover { background: #ffe0dd; }
+        .actions { margin-top: 14px; }
+        .hint { margin: 10px 0 0; font-size: .88rem; }
+        .table-wrap { overflow-x: auto; margin-top: 14px; }
+        table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+        th, td { padding: 9px 10px; border-bottom: 1px solid #e6e9ef; text-align: left; vertical-align: top; }
+        th { color: #596579; font-weight: 600; }
+        td .actions { margin: 0; }
+        td button { min-height: 32px; padding: 5px 9px; font-size: .85rem; }
+        pre { max-height: 420px; min-height: 90px; overflow: auto; margin: 0; padding: 14px; color: #d8e2f5; background: #172033; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+        #fileContent { max-height: 360px; margin-top: 10px; }
+        .result-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+        .result-heading h2 { margin: 0; }
+        .muted { color: #788397; }
+        @media (max-width: 720px) {
+            body { padding: 18px 12px 40px; }
+            .grid, .form-grid { grid-template-columns: 1fr; }
+            .wide { grid-column: auto; }
+        }
+    </style>
+</head>
+<body>
+    <h1>Banc d'essai API DriveSync</h1>
+    <p class="intro">Testez les routes d'authentification, de fichiers et de dossiers. Les requêtes utilisent les cookies de session du navigateur.</p>
+
+    <section class="toolbar" aria-label="Configuration de l'API">
+        <label for="baseUrl">URL de base de l'API
+            <input id="baseUrl" type="url" value="/api" autocomplete="url">
+        </label>
+        <button id="saveBase" class="secondary" type="button">Appliquer</button>
+        <span id="authStatus" class="status">Session non vérifiée</span>
+    </section>
+
+    <main class="grid">
+        <section class="card">
+            <h2>Compte et session</h2>
+            <div class="form-grid">
+                <label for="username">Nom d'utilisateur
+                    <input id="username" minlength="3" maxlength="30" autocomplete="username">
+                </label>
+                <label for="email">Email
+                    <input id="email" type="email" autocomplete="email">
+                </label>
+                <label for="password">Mot de passe
+                    <input id="password" type="password" minlength="8" maxlength="72" autocomplete="current-password">
+                </label>
+            </div>
+            <div class="actions">
+                <button id="register" type="button">Créer un compte</button>
+                <button id="login" type="button">Se connecter</button>
+                <button id="logout" class="secondary" type="button">Se déconnecter</button>
+                <button id="checkSession" class="secondary" type="button">Tester la session</button>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>Envoyer un fichier</h2>
+            <label for="file">Fichier (5 Mo maximum)
+                <input id="file" type="file">
+            </label>
+            <label for="fileName" style="margin-top: 12px">Nom enregistré (3 caractères minimum)
+                <input id="fileName" minlength="3" placeholder="Nom du fichier">
+            </label>
+            <div class="actions">
+                <button id="upload" type="button">Envoyer</button>
+            </div>
+            <p class="hint">Destination : <strong id="uploadFolderLabel">Racine</strong>. L'identité est déterminée par la session connectée.</p>
+        </section>
+
+        <section class="card wide">
+            <div class="result-heading">
+                <div>
+                    <h2>Dossiers</h2>
+                    <nav id="folderBreadcrumb" class="inline" aria-label="Chemin du dossier"></nav>
+                </div>
+                <button id="refreshFolders" class="secondary" type="button">Actualiser</button>
+            </div>
+            <div class="inline">
+                <label for="folderName" style="flex: 1 1 300px">Nouveau dossier
+                    <input id="folderName" maxlength="255" placeholder="Nom du dossier">
+                </label>
+                <button id="createFolder" type="button">Créer dans ce dossier</button>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Nom</th><th>ID</th><th>Actions</th></tr></thead>
+                    <tbody id="folderList"><tr><td colspan="3" class="muted">Aucune liste chargée.</td></tr></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="card wide">
+            <div class="result-heading">
+                <h2>Fichiers du dossier</h2>
+                <button id="refreshFiles" type="button">Actualiser</button>
+            </div>
+            <div class="inline">
+                <p class="hint">Les fichiers affichés et envoyés correspondent au dossier sélectionné ci-dessus.</p>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Nom</th><th>ID</th><th>Créé le</th><th>Actions</th></tr></thead>
+                    <tbody id="fileList"><tr><td colspan="4" class="muted">Aucune liste chargée.</td></tr></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="card wide">
+            <h2>Requête API manuelle</h2>
+            <div class="form-grid">
+                <label for="method">Méthode
+                    <select id="method">
+                        <option>GET</option><option>POST</option><option>PUT</option>
+                        <option>PATCH</option><option>DELETE</option>
+                    </select>
+                </label>
+                <label for="path">Chemin (relatif à l'URL de base)
+                    <input id="path" class="mono" value="/files/files" placeholder="/auth/login">
+                </label>
+            </div>
+            <label for="requestBody" style="margin-top: 12px">Corps JSON (facultatif)
+                <textarea id="requestBody" spellcheck="false" placeholder='{"parentId":"..."}'></textarea>
+            </label>
+            <div class="actions">
+                <button id="sendRequest" type="button">Envoyer la requête</button>
+            </div>
+            <p class="hint">Routes disponibles : /auth/register, /auth/login, /auth/logout, /files/upload, /files/files, /files/:id, /folders, /folders/:id.</p>
+        </section>
+
+        <section class="card wide">
+            <div class="result-heading">
+                <h2>Réponse de l'API</h2>
+                <span id="responseMeta" class="muted"></span>
+            </div>
+            <pre id="result" aria-live="polite">Aucune requête envoyée.</pre>
+        </section>
+
+        <section class="card wide">
+            <div class="result-heading">
+                <h2 id="contentTitle">Contenu du fichier</h2>
+                <button id="downloadFile" class="secondary" type="button" hidden>Télécharger</button>
+            </div>
+            <pre id="fileContent">Choisissez « Voir » dans la liste des fichiers.</pre>
+        </section>
+    </main>
+
+    <script>
+        const DEFAULT_BASE = "/api";
+        const MAX_FILE_SIZE = 5 * 1024 * 1024;
+        const baseUrlInput = document.getElementById("baseUrl");
+        const resultElement = document.getElementById("result");
+        const responseMeta = document.getElementById("responseMeta");
+        let currentDownload = null;
+        let currentFileName = "fichier";
+        let folderStack = [{ id: null, name: "Racine" }];
+
+        const savedBase = localStorage.getItem("drivesync-api-base");
+        if (savedBase) baseUrlInput.value = savedBase;
+
+        function apiUrl(path) {
+            const base = baseUrlInput.value.trim() || DEFAULT_BASE;
+            const url = new URL(`${base.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`, window.location.href);
+            return url.href;
+        }
+
+        async function request(path, { method = "GET", body, headers = {} } = {}) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 30000);
+            const startedAt = performance.now();
+            const options = {
+                method,
+                credentials: "include",
+                signal: controller.signal,
+                headers
+            };
+            if (body !== undefined) options.body = body;
+
+            try {
+                const response = await fetch(apiUrl(path), options);
+                const text = await response.text();
+                let responseBody = text;
+                if (text) {
+                    try {
+                        responseBody = JSON.parse(text);
+                    } catch {
+                        responseBody = text;
+                    }
+                } else {
+                    responseBody = null;
+                }
+                return {
+                    ok: response.ok,
+                    status: response.status,
+                    statusText: response.statusText,
+                    durationMs: Math.round(performance.now() - startedAt),
+                    body: responseBody
+                };
+            } catch (error) {
+                const message = error.name === "AbortError"
+                    ? "La requête a dépassé le délai de 30 secondes."
+                    : error.message;
+                throw new Error(message);
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        function showResult(response) {
+            responseMeta.textContent = `${response.status} ${response.statusText} · ${response.durationMs} ms`;
+            responseMeta.style.color = response.ok ? "#14743c" : "#a52e26";
+            resultElement.textContent = JSON.stringify(response.body, null, 2) ?? "null";
+        }
+
+        async function execute(action) {
+            try {
+                const response = await action();
+                showResult(response);
+                return response;
+            } catch (error) {
+                responseMeta.textContent = "Échec de la requête";
+                responseMeta.style.color = "#a52e26";
+                resultElement.textContent = JSON.stringify({ error: error.message }, null, 2);
+                return null;
+            }
+        }
+
+        function jsonRequest(method, body) {
+            return request("/auth/" + method.route, {
+                method: method.verb,
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(body)
+            });
+        }
+
+        function setAuthStatus(text, state = "") {
+            const status = document.getElementById("authStatus");
+            status.textContent = text;
+            status.className = `status ${state}`;
+        }
+
+        function currentFolderId() {
+            return folderStack[folderStack.length - 1].id;
+        }
+
+        function renderFolderBreadcrumb() {
+            const breadcrumb = document.getElementById("folderBreadcrumb");
+            breadcrumb.replaceChildren();
+            folderStack.forEach((folder, index) => {
+                if (index > 0) {
+                    const separator = document.createElement("span");
+                    separator.className = "muted";
+                    separator.textContent = "/";
+                    breadcrumb.appendChild(separator);
+                }
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "secondary";
+                button.textContent = folder.name;
+                button.disabled = index === folderStack.length - 1;
+                button.addEventListener("click", () => {
+                    folderStack = folderStack.slice(0, index + 1);
+                    renderFolderBreadcrumb();
+                    refreshContents();
+                });
+                breadcrumb.appendChild(button);
+            });
+            document.getElementById("uploadFolderLabel").textContent =
+                folderStack.map((folder) => folder.name).join(" / ");
+        }
+
+        async function checkSession() {
+            const response = await execute(() => request("/files/files"));
+            if (response?.ok) setAuthStatus("Session active", "ok");
+            else if (response) setAuthStatus("Non connecté", "error");
+            return response;
+        }
+
+        function dateLabel(file) {
+            const value = file.created_at || file.createdAt || file.date;
+            if (!value) return "";
+            const date = new Date(value);
+            return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString("fr-FR");
+        }
+
+        function addCell(row, value, className = "") {
+            const cell = document.createElement("td");
+            cell.textContent = value == null ? "" : String(value);
+            if (className) cell.className = className;
+            row.appendChild(cell);
+            return cell;
+        }
+
+        function renderFiles(files) {
+            const tbody = document.getElementById("fileList");
+            tbody.replaceChildren();
+            if (!Array.isArray(files)) {
+                addCell(tbody.insertRow(), "La réponse n'est pas une liste de fichiers.", "");
+                tbody.rows[0].cells[0].colSpan = 4;
+                return;
+            }
+            if (files.length === 0) {
+                const row = tbody.insertRow();
+                addCell(row, "Aucun fichier.");
+                row.cells[0].colSpan = 4;
+                return;
+            }
+
+            for (const file of files) {
+                const row = tbody.insertRow();
+                addCell(row, file.name);
+                addCell(row, file.id, "mono");
+                addCell(row, dateLabel(file));
+                const actions = document.createElement("td");
+                const viewButton = document.createElement("button");
+                viewButton.type = "button";
+                viewButton.textContent = "Voir";
+                viewButton.addEventListener("click", () => viewFile(file.id));
+                const deleteButton = document.createElement("button");
+                deleteButton.type = "button";
+                deleteButton.className = "danger";
+                deleteButton.textContent = "Supprimer";
+                deleteButton.addEventListener("click", () => deleteFile(file.id));
+                const group = document.createElement("div");
+                group.className = "actions";
+                group.append(viewButton, deleteButton);
+                actions.appendChild(group);
+                row.appendChild(actions);
+            }
+        }
+
+        function renderFolders(folders) {
+            const tbody = document.getElementById("folderList");
+            tbody.replaceChildren();
+            if (!Array.isArray(folders)) {
+                const row = tbody.insertRow();
+                addCell(row, "La réponse n'est pas une liste de dossiers.");
+                row.cells[0].colSpan = 3;
+                return;
+            }
+            if (folders.length === 0) {
+                const row = tbody.insertRow();
+                addCell(row, "Aucun dossier.");
+                row.cells[0].colSpan = 3;
+                return;
+            }
+
+            for (const folder of folders) {
+                const row = tbody.insertRow();
+                addCell(row, folder.name);
+                addCell(row, folder.id, "mono");
+                const actions = document.createElement("td");
+                const openButton = document.createElement("button");
+                openButton.type = "button";
+                openButton.textContent = "Ouvrir";
+                openButton.addEventListener("click", () => {
+                    folderStack.push({ id: folder.id, name: folder.name });
+                    renderFolderBreadcrumb();
+                    refreshContents();
+                });
+                const detailsButton = document.createElement("button");
+                detailsButton.type = "button";
+                detailsButton.className = "secondary";
+                detailsButton.textContent = "Détails";
+                detailsButton.addEventListener("click", () => viewFolder(folder.id));
+                const group = document.createElement("div");
+                group.className = "actions";
+                group.append(openButton, detailsButton);
+                actions.appendChild(group);
+                row.appendChild(actions);
+            }
+        }
+
+        async function refreshFolders() {
+            const parentId = currentFolderId();
+            const query = parentId ? `?parentId=${encodeURIComponent(parentId)}` : "";
+            const response = await execute(() => request(`/folders${query}`));
+            if (response?.ok) {
+                renderFolders(response.body);
+                setAuthStatus("Session active", "ok");
+            } else if (response?.status === 401) {
+                setAuthStatus("Non connecté", "error");
+            }
+        }
+
+        async function refreshFiles() {
+            const parentId = currentFolderId();
+            const query = parentId ? `?parentId=${encodeURIComponent(parentId)}` : "";
+            const response = await execute(() => request(`/files/files${query}`));
+            if (response?.ok) {
+                renderFiles(response.body);
+                setAuthStatus("Session active", "ok");
+            } else if (response?.status === 401) {
+                setAuthStatus("Non connecté", "error");
+            }
+        }
+
+        async function refreshContents() {
+            await refreshFolders();
+            await refreshFiles();
+        }
+
+        async function viewFolder(id) {
+            await execute(() => request(`/folders/${encodeURIComponent(id)}`));
+        }
+
+        function base64ToBlob(content) {
+            const binary = atob(content);
+            const bytes = new Uint8Array(binary.length);
+            for (let index = 0; index < binary.length; index += 1) {
+                bytes[index] = binary.charCodeAt(index);
+            }
+            return new Blob([bytes]);
+        }
+
+        async function viewFile(id) {
+            const response = await execute(() => request(`/files/${encodeURIComponent(id)}`));
+            if (!response?.ok || !response.body || typeof response.body !== "object") return;
+            const file = response.body;
+            document.getElementById("contentTitle").textContent = `${file.name || "Fichier"} (${id})`;
+            currentFileName = file.name || "fichier";
+            const content = file.content || "";
+            if (file.encoding === "base64") {
+                const blob = base64ToBlob(content);
+                if (currentDownload) URL.revokeObjectURL(currentDownload);
+                currentDownload = URL.createObjectURL(blob);
+                document.getElementById("downloadFile").hidden = false;
+                try {
+                    document.getElementById("fileContent").textContent =
+                        new TextDecoder("utf-8", { fatal: true }).decode(await blob.arrayBuffer());
+                } catch {
+                    document.getElementById("fileContent").textContent =
+                        "Contenu binaire : utilisez « Télécharger » pour récupérer le fichier.";
+                }
+            } else {
+                document.getElementById("fileContent").textContent =
+                    typeof content === "string" ? content : JSON.stringify(file, null, 2);
+                document.getElementById("downloadFile").hidden = true;
+            }
+        }
+
+        async function deleteFile(id) {
+            if (!window.confirm("Supprimer définitivement ce fichier ?")) return;
+            const response = await execute(() =>
+                request(`/files/${encodeURIComponent(id)}`, { method: "DELETE" })
+            );
+            if (response?.ok) {
+                document.getElementById("contentTitle").textContent = "Contenu du fichier";
+                document.getElementById("fileContent").textContent = "Choisissez « Voir » dans la liste des fichiers.";
+                document.getElementById("downloadFile").hidden = true;
+                if (currentDownload) URL.revokeObjectURL(currentDownload);
+                currentDownload = null;
+                await refreshFiles();
+            }
+        }
+
+        document.getElementById("saveBase").addEventListener("click", () => {
+            try {
+                apiUrl("");
+                localStorage.setItem("drivesync-api-base", baseUrlInput.value.trim() || DEFAULT_BASE);
+                setAuthStatus("URL de l'API appliquée");
+            } catch (error) {
+                setAuthStatus(`URL invalide : ${error.message}`, "error");
+            }
+        });
+
+        document.getElementById("register").addEventListener("click", () => execute(() =>
+            jsonRequest({ route: "register", verb: "POST" }, {
+                username: document.getElementById("username").value,
+                email: document.getElementById("email").value,
+                password: document.getElementById("password").value
+            })
+        ));
+
+        document.getElementById("login").addEventListener("click", async () => {
+            const response = await execute(() => jsonRequest({ route: "login", verb: "POST" }, {
+                email: document.getElementById("email").value,
+                password: document.getElementById("password").value
+            }));
+            if (response?.ok) {
+                setAuthStatus("Session active", "ok");
+                await refreshContents();
+            }
+            else if (response) setAuthStatus("Échec de connexion", "error");
+        });
+
+        document.getElementById("logout").addEventListener("click", async () => {
+            const response = await execute(() => jsonRequest({ route: "logout", verb: "POST" }, undefined));
+            if (response?.ok) {
+                setAuthStatus("Déconnecté");
+                renderFiles([]);
+                renderFolders([]);
+                folderStack = [{ id: null, name: "Racine" }];
+                renderFolderBreadcrumb();
+            }
+        });
+
+        document.getElementById("checkSession").addEventListener("click", checkSession);
+        document.getElementById("refreshFolders").addEventListener("click", refreshContents);
+        document.getElementById("refreshFiles").addEventListener("click", refreshFiles);
+        document.getElementById("createFolder").addEventListener("click", async () => {
+            const name = document.getElementById("folderName").value.trim();
+            if (!name) {
+                await execute(() => { throw new Error("Saisissez un nom pour le dossier."); });
+                return;
+            }
+            const body = { name };
+            const parentId = currentFolderId();
+            if (parentId) body.parentId = parentId;
+            const response = await execute(() => request("/folders", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(body)
+            }));
+            if (response?.ok) {
+                document.getElementById("folderName").value = "";
+                await refreshContents();
+            }
+        });
+
+        document.getElementById("file").addEventListener("change", (event) => {
+            const selected = event.target.files[0];
+            const nameInput = document.getElementById("fileName");
+            if (selected && !nameInput.value) nameInput.value = selected.name;
+        });
+
+        document.getElementById("upload").addEventListener("click", async () => {
+            const file = document.getElementById("file").files[0];
+            const name = document.getElementById("fileName").value.trim();
+            if (!file) {
+                await execute(() => { throw new Error("Sélectionnez un fichier à envoyer."); });
+                return;
+            }
+            if (file.size > MAX_FILE_SIZE) {
+                await execute(() => { throw new Error("Le fichier dépasse la limite de 5 Mo."); });
+                return;
+            }
+            const form = new FormData();
+            form.append("fichier", file);
+            form.append("name", name);
+            const parentId = currentFolderId();
+            if (parentId) form.append("parentId", parentId);
+            const response = await execute(() => request("/files/upload", { method: "POST", body: form }));
+            if (response?.ok) await refreshContents();
+        });
+
+        document.getElementById("downloadFile").addEventListener("click", () => {
+            if (!currentDownload) return;
+            const link = document.createElement("a");
+            link.href = currentDownload;
+            link.download = currentFileName;
+            link.click();
+        });
+
+        renderFolderBreadcrumb();
+
+        document.getElementById("sendRequest").addEventListener("click", async () => {
+            const method = document.getElementById("method").value;
+            const path = document.getElementById("path").value.trim();
+            const rawBody = document.getElementById("requestBody").value.trim();
+            if (!path.startsWith("/")) {
+                await execute(() => { throw new Error("Le chemin doit commencer par « / »."); });
+                return;
+            }
+            let body;
+            const headers = {};
+            if (rawBody) {
+                try {
+                    body = JSON.parse(rawBody);
+                } catch (error) {
+                    await execute(() => { throw new Error(`Corps JSON invalide : ${error.message}`); });
+                    return;
+                }
+                headers["Content-Type"] = "application/json";
+            }
+            const response = await execute(() => request(path, {
+                method,
+                headers,
+                body: body === undefined ? undefined : JSON.stringify(body)
+            }));
+            if (path === "/auth/logout" && response?.ok) setAuthStatus("Déconnecté");
+            else if (response?.status === 401) setAuthStatus("Non connecté", "error");
+        });
+    </script>
+</body>
+</html>
