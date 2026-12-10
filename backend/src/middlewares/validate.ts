@@ -1,8 +1,8 @@
 import AppError from '../utils/AppError';
 
-function validate(schema: any, source: 'body'){
+function validate(schema: any, source?: 'body'){
     return function validateMiddleware(req: any, res: any, next: any) {
-        let input = req[source];
+        let input = req[source || 'body'];
         if(source === 'body' && req.file) {
             input = {...req.body, file: req.file};
         }

@@ -22,4 +22,4 @@ const jwtSecret: string = configuredJwtSecret;
 const storageDir = process.env.STORAGE_DIR || './storage';
 const isProduction = process.env.NODE_ENV === 'production';
 
-export { port, db, jwtSecret, storageDir, isProduction };
+export default { port, db, jwtSecret, storageDir, isProduction };

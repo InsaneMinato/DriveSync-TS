@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken';
-import { jwtSecret } from '../config/env';
+import env from '../config/env';
 import AppError from '../utils/AppError';
 
 function requireAuth(req: any, res: any, next: any) {
@@ -9,7 +9,7 @@ function requireAuth(req: any, res: any, next: any) {
     }
 
     try{
-        const payload = jwt.verify(token, jwtSecret);
+        const payload = jwt.verify(token, env.jwtSecret);
         if(typeof payload === 'string' || typeof payload.sub !== 'string'){
             return next(new AppError('Token invalide', 401));
         }
