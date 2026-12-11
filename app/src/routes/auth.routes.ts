@@ -2,7 +2,6 @@ import Router from 'express';
 import z from 'zod';
 import authController from '../controllers/auth.controller';
 import validate from "../middlewares/validate";
-//import asyncHandler from "../middlewares/asyncHandler";
 
 const router = Router();
 
@@ -18,8 +17,8 @@ const loginSchema = z.object({
     password: z.string().min(1, 'Mot de passe requis'),
 });
 
-//router.post('/register', validate(registerSchema), asyncHandler(authController.register))
-//router.post('/login', validate(loginSchema), asyncHandler(authController.login))
-//router.post('/logout', asyncHandler(authController.logout))
+router.post('/register', validate(registerSchema), authController.register);
+router.post('/login', validate(loginSchema), authController.login);
+router.post('/logout', authController.logout);
 
 export default router;
