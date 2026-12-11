@@ -10,6 +10,7 @@ async function register(username: string, email: string, password: string) {
         return await userRepo.create(username, email, passwordHash);
     } catch (err: any) {
         if(err.code === '23505') throw new AppError('Email already exists', 409);
+        console.log("Error", err, ", message: ", err.message);
         throw err;
     }
 }

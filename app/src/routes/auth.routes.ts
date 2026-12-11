@@ -3,7 +3,7 @@ import z from 'zod';
 import authController from '../controllers/auth.controller';
 import validate from "../middlewares/validate";
 
-const router = Router();
+export const authRouter = Router();
 
 
 const registerSchema = z.object({
@@ -17,8 +17,6 @@ const loginSchema = z.object({
     password: z.string().min(1, 'Mot de passe requis'),
 });
 
-router.post('/register', validate(registerSchema), authController.register);
-router.post('/login', validate(loginSchema), authController.login);
-router.post('/logout', authController.logout);
-
-export default router;
+authRouter.post('/register', validate(registerSchema), authController.register);
+authRouter.post('/login', validate(loginSchema), authController.login);
+authRouter.post('/logout', authController.logout);
