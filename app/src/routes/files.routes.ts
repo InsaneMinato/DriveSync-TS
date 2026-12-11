@@ -1,0 +1,37 @@
+import { Router } from 'express';
+import multer from 'multer';
+import { z } from 'zod';
+import { validate } from '../middlewares/validate';
+import { requireAuth } from '../middlewares/requireAuth';
+import fileController  from '../controllers/files.controller';
+
+const router = Router();
+
+router.use(requireAuth);
+
+const MAX_SIZE = 5 * 1024 * 1024;
+const upload = multer({ storage: multer.memoryStorage() });
+
+const FileUploadSchema = z.object({
+    file: z.object({
+        buffer: z.instanceof(Buffer),
+        size: z.number().max(MAX_SIZE, "Fichier trop grand : Max 5 Mo"),
+    }),
+    name: z.string().min(3, "Nom du fichier : 3 caractères minimum"),
+    parentId: z.uuid("L'id du parent doit être un UUID").optional(),
+});
+
+const fileIdSchema = z.object({
+    id: z.uuid(),
+})
+
+const fileListSchema = z.object({
+    parentId: z.uuid().optional(),
+});
+
+router.post('/upload', upload.single('fichier'), validate(FileUploadSchema), fileController.upload);
+router.get('/files', validate(fileListSchema, 'query'), fileController.getAllFiles);
+router.get('/:id', validate(fileIdSchema, 'params'), fileController.getFileById);
+router.delete('/:id', validate(fileIdSchema, 'params'), fileController.deleteById);
+
+export default router;

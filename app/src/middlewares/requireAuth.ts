@@ -2,7 +2,7 @@ import jwt from 'jsonwebtoken';
 import env from '../config/env';
 import AppError from '../utils/AppError';
 
-function requireAuth(req: any, res: any, next: any) {
+export function requireAuth(req: any, res: any, next: any) {
     const token: any = req.cookies?.token;
     if(!token){
         return next(new AppError('Authentification requise', 401))
@@ -20,5 +20,3 @@ function requireAuth(req: any, res: any, next: any) {
         return next(error);
     }
 }
-
-export default requireAuth;

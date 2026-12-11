@@ -1,6 +1,9 @@
 import AppError from '../utils/AppError';
 
-function validate(schema: any, source?: 'body'){
+export function validate(schema: any, source?: string){
+    if(source == null){
+        source = 'body';
+    }
     return function validateMiddleware(req: any, res: any, next: any) {
         let input = req[source || 'body'];
         if(source === 'body' && req.file) {
@@ -20,5 +23,3 @@ function validate(schema: any, source?: 'body'){
         next();
     }
 }
-
-export default validate;
