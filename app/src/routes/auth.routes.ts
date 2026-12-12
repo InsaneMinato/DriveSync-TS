@@ -1,10 +1,9 @@
 import Router from 'express';
 import z from 'zod';
 import authController from '../controllers/auth.controller';
-import validate from "../middlewares/validate";
+import { validate } from "../middlewares/validate";
 
 export const authRouter = Router();
-
 
 const registerSchema = z.object({
     username: z.string().min(3, 'Nom d\'utilisateur : 3 caractères minimum').max(30),

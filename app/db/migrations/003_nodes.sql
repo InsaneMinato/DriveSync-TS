@@ -1,4 +1,4 @@
-CREATE TABLE nodes (
+CREATE TABLE IF NOT EXISTS nodes (
     id        UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     file_id   UUID UNIQUE,
     type      TEXT NOT NULL,

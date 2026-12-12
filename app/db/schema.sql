@@ -1,26 +1,42 @@
+CREATE EXTENSION IF NOT EXISTS citext;
+
 CREATE TABLE IF NOT EXISTS users (
-    id SERIAL PRIMARY KEY,
-    username VARCHAR(255) UNIQUE NOT NULL,
-    email VARCHAR(255) UNIQUE NOT NULL,
-    password_hash VARCHAR(255) NOT NULL
+    id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    username      CITEXT UNIQUE NOT NULL,
+    email         CITEXT UNIQUE NOT NULL,
+    password_hash TEXT NOT NULL,
+    quota_bytes   BIGINT NOT NULL DEFAULT 1073741824 CHECK (quota_bytes >= 0),
+    used_bytes    BIGINT NOT NULL DEFAULT 0 CHECK (used_bytes >= 0),
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
 CREATE TABLE IF NOT EXISTS files (
-    id SERIAL PRIMARY KEY,
-    user_id INTEGER REFERENCES users(id),
-    filename VARCHAR(255) NOT NULL,
-    filepath VARCHAR(255) NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    file       BYTEA NOT NULL,
+    name       TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+
 );
+
+CREATE TABLE IF NOT EXISTS nodes (
+    id        UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    file_id   UUID UNIQUE,
+    type      TEXT NOT NULL,
+    name      TEXT NOT NULL,
+    parent_id UUID,
+    owner_id  UUID NOT NULL,
+    CONSTRAINT nodes_file_id_fkey
+    FOREIGN KEY (file_id) REFERENCES files(id),
+    CONSTRAINT nodes_parent_id_fkey
+    FOREIGN KEY (parent_id) REFERENCES nodes(id),
+    CONSTRAINT nodes_owner_id_fkey
+    FOREIGN KEY (owner_id) REFERENCES users(id)
+);
+
 CREATE TABLE IF NOT EXISTS folders (
-    id SERIAL PRIMARY KEY,
-    user_id INTEGER REFERENCES users(id),
-    foldername VARCHAR(255) NOT NULL,
-    folderpath VARCHAR(255) NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-CREATE TABLE IF NOT EXISTS file_versions (
-    id SERIAL PRIMARY KEY,
-    file_id INTEGER REFERENCES files(id),
-    version_number INTEGER NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                                       id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id    UUID REFERENCES users(id),
+    name       TEXT NOT NULL,
+    parent_id  UUID REFERENCES nodes(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );

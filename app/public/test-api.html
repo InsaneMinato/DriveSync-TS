@@ -254,10 +254,10 @@
             resultElement.textContent = JSON.stringify(response.body, null, 2) ?? "null";
         }
 
-        async function execute(action) {
+        async function execute(action, { showResponse = true } = {}) {
             try {
                 const response = await action();
-                showResult(response);
+                if (showResponse) showResult(response);
                 return response;
             } catch (error) {
                 responseMeta.textContent = "Échec de la requête";
@@ -413,10 +413,10 @@
             }
         }
 
-        async function refreshFolders() {
+        async function refreshFolders(showResponse = true) {
             const parentId = currentFolderId();
             const query = parentId ? `?parentId=${encodeURIComponent(parentId)}` : "";
-            const response = await execute(() => request(`/folders${query}`));
+            const response = await execute(() => request(`/folders${query}`), { showResponse });
             if (response?.ok) {
                 renderFolders(response.body);
                 setAuthStatus("Session active", "ok");
@@ -425,10 +425,10 @@
             }
         }
 
-        async function refreshFiles() {
+        async function refreshFiles(showResponse = true) {
             const parentId = currentFolderId();
             const query = parentId ? `?parentId=${encodeURIComponent(parentId)}` : "";
-            const response = await execute(() => request(`/files/files${query}`));
+            const response = await execute(() => request(`/files/files${query}`), { showResponse });
             if (response?.ok) {
                 renderFiles(response.body);
                 setAuthStatus("Session active", "ok");
@@ -437,9 +437,9 @@
             }
         }
 
-        async function refreshContents() {
-            await refreshFolders();
-            await refreshFiles();
+        async function refreshContents(showResponse = true) {
+            await refreshFolders(showResponse);
+            await refreshFiles(showResponse);
         }
 
         async function viewFolder(id) {
@@ -521,7 +521,8 @@
             }));
             if (response?.ok) {
                 setAuthStatus("Session active", "ok");
-                await refreshContents();
+                await refreshContents(false);
+                showResult(response);
             }
             else if (response) setAuthStatus("Échec de connexion", "error");
         });

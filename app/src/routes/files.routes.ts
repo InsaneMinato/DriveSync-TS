@@ -5,9 +5,9 @@ import { validate } from '../middlewares/validate';
 import { requireAuth } from '../middlewares/requireAuth';
 import fileController  from '../controllers/files.controller';
 
-const router = Router();
+const fileRouter = Router();
 
-router.use(requireAuth);
+fileRouter.use(requireAuth);
 
 const MAX_SIZE = 5 * 1024 * 1024;
 const upload = multer({ storage: multer.memoryStorage() });
@@ -29,9 +29,9 @@ const fileListSchema = z.object({
     parentId: z.uuid().optional(),
 });
 
-router.post('/upload', upload.single('fichier'), validate(FileUploadSchema), fileController.upload);
-router.get('/files', validate(fileListSchema, 'query'), fileController.getAllFiles);
-router.get('/:id', validate(fileIdSchema, 'params'), fileController.getFileById);
-router.delete('/:id', validate(fileIdSchema, 'params'), fileController.deleteById);
+fileRouter.post('/upload', upload.single('fichier'), validate(FileUploadSchema), fileController.upload);
+fileRouter.get('/files', validate(fileListSchema, 'query'), fileController.getAllFiles);
+fileRouter.get('/:id', validate(fileIdSchema, 'params'), fileController.getFileById);
+fileRouter.delete('/:id', validate(fileIdSchema, 'params'), fileController.deleteById);
 
-export default router;
+export default fileRouter;

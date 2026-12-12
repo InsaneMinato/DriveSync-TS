@@ -5,7 +5,7 @@ import AppError from '../utils/AppError.js';
 async function upload(req: Request, res: Response){
     try {
         const { name, file, parentId } = req.body;
-        const uploadedFile = await fileServices.upload(file, name, req.user.id, parentId);
+        const uploadedFile = await fileServices.upload(file, name, res.locals.userId, parentId);
         if (!uploadedFile) throw new AppError('Dossier introuvable', 404);
         res.status(201).json({
             id: uploadedFile.id,
@@ -20,7 +20,7 @@ async function upload(req: Request, res: Response){
 async function getFileById(req: Request, res: Response){
     try {
         const { id } = req.params;
-        const file = await fileServices.getFileById(id[0], req.user.id);
+        const file = await fileServices.getFileById(id[0], res.locals.userId);
         if (!file) throw new AppError('Fichier introuvable', 404);
         res.status(200).json({
             name: file.name,
@@ -36,7 +36,7 @@ async function getFileById(req: Request, res: Response){
 async function deleteById(req: Request, res: Response){
     try {
         const { id } = req.params;
-        const file = await fileServices.deleteById(id[0], req.user.id);
+        const file = await fileServices.deleteById(id[0], res.locals.userId);
         if (!file) throw new AppError('Fichier introuvable', 404);
         res.sendStatus(204);
     } catch (err: Error | any) {
@@ -46,8 +46,8 @@ async function deleteById(req: Request, res: Response){
 
 async function getAllFiles(req: Request, res: Response){
     try {
-        const { parentId } = res.locals.query;
-        const files = await fileServices.getAllFiles(parentId || null, req.user.id);
+        const parentId = typeof req.query.parentId === 'string' ? req.query.parentId : null;
+        const files = await fileServices.getAllFiles(parentId || null, res.locals.userId);
         if (!files) throw new AppError('Dossier introuvable', 404);
         res.status(200).json(files);
     } catch (err: Error | any) {

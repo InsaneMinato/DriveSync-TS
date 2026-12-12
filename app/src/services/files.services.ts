@@ -1,13 +1,13 @@
 import fileRepo from '../repositories/file.repository';
 import nodeRepo from '../repositories/nodes.repository';
 
-async function upload(file: string, name: string, userId: string, parentId: string | null){
+async function upload(file: { buffer: Buffer; size: number }, name: string, userId: string, parentId: string | null){
     try {
         if (parentId && !await nodeRepo.findOwnedFolder(parentId, userId)) {
             return null;
         }
 
-        const fileData = await fileRepo.upload(file.buffer, name);
+        const fileData = await fileRepo.upload(file.buffer.toString('base64'), name);
         await nodeRepo.insert("file", name, parentId, userId, fileData.id);
         return fileData;
     } catch (err: Error | any) {

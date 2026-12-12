@@ -21,7 +21,7 @@ async function login(email: string, password: string) {
 
     if(!ok) throw new AppError('Email ou mot de passe incorrect', 401);
 
-    const token = jwt.sign({ sub: user.id }, env.jwtSecret, { expiresIn: '7d' });
+    const token = jwt.sign({ sub: user.id }, env.jwtSecret, { expiresIn: '1h' });
     const { password_hash, ...safeUser } = user;
     return { user: safeUser, token };
 }
