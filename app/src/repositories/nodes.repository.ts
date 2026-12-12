@@ -24,4 +24,12 @@ async function findOwnedFolder(id: string, ownerId: string) {
     return rows[0];
 }
 
-export default {insert, findById, findOwnedFolder};
+async function deleteNode(id: string, ownerId: string) {
+    const { rows } = await pool.query(
+        'DELETE FROM nodes WHERE id = $1 AND owner_id = $2 RETURNING id',
+        [id, ownerId]
+    );
+    return rows[0];
+}
+
+export default {insert, findById, findOwnedFolder, deleteNode};

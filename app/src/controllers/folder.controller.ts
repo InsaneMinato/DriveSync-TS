@@ -17,7 +17,10 @@ async function createFolder(req: Request, res: Response) {
 async function getFolderById(req: Request, res: Response) {
     try {
         const { id } = req.params;
-        const folder = await folderServices.getFolderById(id[0], res.locals.userId);
+        if (typeof id !== 'string') {
+            return res.status(400).json({ message: 'Invalid folder ID' });
+        }
+        const folder = await folderServices.getFolderById(id, res.locals.userId);
         if (!folder) {
             return res.status(404).json({ message: 'Folder not found' });
         }
@@ -29,7 +32,7 @@ async function getFolderById(req: Request, res: Response) {
 
 async function getAllFolders(req: Request, res: Response) {
     try {
-        const { parentId } = res.locals.query;
+        const parentId = typeof req.query.parentId === 'string' ? req.query.parentId : null;
         const folders = await folderServices.getAllFolders(parentId, res.locals.userId);
         if (!folders) {
             return res.status(404).json({ message: 'Parent folder not found' });

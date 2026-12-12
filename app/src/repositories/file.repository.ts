@@ -1,6 +1,6 @@
 import pool from '../config/db';
 
-async function upload(file: string, name: string){
+async function upload(file: Buffer, name: string){
     const { rows } = await pool.query(
         'INSERT INTO files (file, name, created_at) VALUES ($1, $2, CURRENT_DATE) RETURNING id, file',
         [file, name]
@@ -49,5 +49,17 @@ async function findAll(parentId: string | null, ownerId: string) {
     return rows;
 }
 
+async function renameFile(id: string, newName: string, ownerId: string) {
+    const { rows } = await pool.query(
+        `UPDATE files f
+         SET name = $2
+         FROM nodes n
+         WHERE f.id = n.file_id AND n.id = $1 AND n.owner_id = $3 AND n.type = 'file'
+         RETURNING f.id, f.name`,
+        [id, newName, ownerId]
+    );
+    return rows[0];
+}
 
-export default { upload, findById, deleteById, findAll };
+
+export default { upload, findById, deleteById, findAll, renameFile };

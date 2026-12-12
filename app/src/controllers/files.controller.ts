@@ -20,7 +20,8 @@ async function upload(req: Request, res: Response){
 async function getFileById(req: Request, res: Response){
     try {
         const { id } = req.params;
-        const file = await fileServices.getFileById(id[0], res.locals.userId);
+        if (typeof id !== 'string') throw new AppError('Identifiant de fichier invalide', 400);
+        const file = await fileServices.getFileById(id, res.locals.userId);
         if (!file) throw new AppError('Fichier introuvable', 404);
         res.status(200).json({
             name: file.name,
@@ -36,7 +37,8 @@ async function getFileById(req: Request, res: Response){
 async function deleteById(req: Request, res: Response){
     try {
         const { id } = req.params;
-        const file = await fileServices.deleteById(id[0], res.locals.userId);
+        if (typeof id !== 'string') throw new AppError('Identifiant de fichier invalide', 400);
+        const file = await fileServices.deleteById(id, res.locals.userId);
         if (!file) throw new AppError('Fichier introuvable', 404);
         res.sendStatus(204);
     } catch (err: Error | any) {

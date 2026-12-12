@@ -1,19 +1,19 @@
 import fileRepo from '../repositories/file.repository';
 import nodeRepo from '../repositories/nodes.repository';
+import AppError from "../utils/AppError";
 
 async function upload(file: { buffer: Buffer; size: number }, name: string, userId: string, parentId: string | null){
-    try {
-        if (parentId && !await nodeRepo.findOwnedFolder(parentId, userId)) {
-            return null;
-        }
-
-        const fileData = await fileRepo.upload(file.buffer.toString('base64'), name);
-        await nodeRepo.insert("file", name, parentId, userId, fileData.id);
-        return fileData;
-    } catch (err: Error | any) {
-        console.error('Error', err, ', message:', err?.message);
-        throw err;
-    }
+    if(!file?.buffer?.length)
+        throw new AppError('File is empty', 400);
+    const trimmedName = name?.trim();
+    if(!trimmedName)
+        throw new AppError('File name is empty', 400);
+    if(!parentId)
+        throw new AppError('Parent folder is not found', 400);
+    const parentFolder = await nodeRepo.findOwnedFolder(parentId, userId);
+    if(!parentFolder)
+        throw new AppError('Parent folder is not found', 400);
+    const fileData = await fileRepo.upload(file.buffer, trimmedName);
 }
 
 async function getFileById(id: string, userId: string){

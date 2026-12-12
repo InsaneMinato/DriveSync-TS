@@ -1,5 +1,5 @@
-const folderRepository = require('../repositories/folder.repository');
-const nodeRepository = require('../repositories/nodes.repository');
+import folderRepository from '../repositories/folder.repository';
+import nodeRepository from '../repositories/nodes.repository';
 
 async function createFolder(name: string, parentId: string | null, ownerId: string) {
     try {
@@ -34,4 +34,18 @@ async function getAllFolders(parentId: string | null, ownerId: string) {
     }
 }
 
-export default { createFolder, getFolderById, getAllFolders };
+async function deleteFolder(id: string, ownerId: string) {
+    try {
+        const folder = await folderRepository.findById(id, ownerId);
+        if (!folder) {
+            return null;
+        }
+        await folderRepository.deleteFolder(id, ownerId);
+        return folder;
+    } catch (err: Error | any) {
+        console.error('Error', err, ', message:', err?.message);
+        throw err;
+    }
+}
+
+export default { createFolder, getFolderById, getAllFolders, deleteFolder };

@@ -37,5 +37,25 @@ async function findAll(parentId: string | null, ownerId: string) {
     );
     return rows;
 }
+async function deleteFolder(id: string, ownerId: string) {
+    const { rows } = await pool.query(
+        `DELETE FROM folders
+         WHERE id = $1 AND owner_id = $2
+         RETURNING id`,
+        [id, ownerId]
+    );
+    return rows[0];
+}
 
-export default { createFolder, findById, findOwnedFolder, findAll };
+async function renameFolder(id: string, newName: string, ownerId: string) {
+    const { rows } = await pool.query(
+        `UPDATE nodes
+         SET name = $2
+         WHERE id = $1 AND owner_id = $3 AND type = 'folder'
+         RETURNING id, name`,
+        [id, newName, ownerId]
+    );
+    return rows[0];
+}
+
+export default { createFolder, findById, findOwnedFolder, findAll, deleteFolder, renameFolder };
