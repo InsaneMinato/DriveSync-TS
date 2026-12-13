@@ -43,4 +43,40 @@ async function getAllFolders(req: Request, res: Response) {
     }
 }
 
-export default { createFolder, getFolderById, getAllFolders };
+async function deleteFolder(req: Request, res: Response) {
+    try {
+        const { id } = req.params;
+        if (typeof id !== 'string') {
+            return res.status(400).json({ message: 'Invalid folder ID' });
+        }
+        const deletedFolder = await folderServices.deleteFolder(id, res.locals.userId);
+        if (!deletedFolder) {
+            return res.status(404).json({ message: 'Folder not found' });
+        }
+        res.sendStatus(204);
+    } catch (err: Error | any) {
+        res.status(err?.status || 500).json({ message: err?.message || 'Internal Server Error' });
+    }
+}
+
+async function renameFolder(req: Request, res: Response) {
+    try {
+        const { id } = req.params;
+        const { name } = req.body;
+        if (typeof id !== 'string') {
+            return res.status(400).json({ message: 'Invalid folder ID' });
+        }
+        if (typeof name !== 'string') {
+            return res.status(400).json({ message: 'Invalid folder name' });
+        }
+        const renamedFolder = await folderServices.renameFolder(id, name, res.locals.userId);
+        if (!renamedFolder) {
+            return res.status(404).json({ message: 'Folder not found' });
+        }
+        res.status(200).json(renamedFolder);
+    } catch (err: Error | any) {
+        res.status(err?.status || 500).json({ message: err?.message || 'Internal Server Error' });
+    }
+}
+
+export default { createFolder, getFolderById, getAllFolders, deleteFolder, renameFolder };

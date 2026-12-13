@@ -31,5 +31,12 @@ async function deleteNode(id: string, ownerId: string) {
     );
     return rows[0];
 }
+async function renameNode(id: string, newName: string, ownerId: string) {
+    const { rows } = await pool.query(
+        'UPDATE nodes SET name = $1 WHERE id = $2 AND owner_id = $3 RETURNING id',
+        [newName, id, ownerId]
+    );
+    return rows[0];
+}
 
-export default {insert, findById, findOwnedFolder, deleteNode};
+export default {insert, findById, findOwnedFolder, deleteNode, renameNode};

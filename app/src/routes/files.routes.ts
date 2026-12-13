@@ -29,8 +29,13 @@ const fileListSchema = z.object({
     parentId: z.uuid().optional(),
 });
 
+const renameFileSchema = z.object({
+    name: z.string().trim().min(1, 'Le nom du fichier est requis'),
+});
+
 fileRouter.post('/upload', upload.single('fichier'), validate(FileUploadSchema), fileController.upload);
 fileRouter.get('/files', validate(fileListSchema, 'query'), fileController.getAllFiles);
+fileRouter.patch('/:id', validate(fileIdSchema, 'params'), validate(renameFileSchema), fileController.renameFile);
 fileRouter.get('/:id', validate(fileIdSchema, 'params'), fileController.getFileById);
 fileRouter.delete('/:id', validate(fileIdSchema, 'params'), fileController.deleteById);
 

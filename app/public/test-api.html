@@ -167,7 +167,7 @@
             <div class="actions">
                 <button id="sendRequest" type="button">Envoyer la requête</button>
             </div>
-            <p class="hint">Routes disponibles : /auth/register, /auth/login, /auth/logout, /files/upload, /files/files, /files/:id, /folders, /folders/:id.</p>
+            <p class="hint">Routes disponibles : /auth/register, /auth/login, /auth/logout, /files/upload, /files/files, GET/PATCH/DELETE /files/:id, /folders, GET/PATCH/DELETE /folders/:id.</p>
         </section>
 
         <section class="card wide">
@@ -358,6 +358,11 @@
                 viewButton.type = "button";
                 viewButton.textContent = "Voir";
                 viewButton.addEventListener("click", () => viewFile(file.id));
+                const renameButton = document.createElement("button");
+                renameButton.type = "button";
+                renameButton.className = "secondary";
+                renameButton.textContent = "Renommer";
+                renameButton.addEventListener("click", () => renameFile(file.id, file.name));
                 const deleteButton = document.createElement("button");
                 deleteButton.type = "button";
                 deleteButton.className = "danger";
@@ -365,7 +370,7 @@
                 deleteButton.addEventListener("click", () => deleteFile(file.id));
                 const group = document.createElement("div");
                 group.className = "actions";
-                group.append(viewButton, deleteButton);
+                group.append(viewButton, renameButton, deleteButton);
                 actions.appendChild(group);
                 row.appendChild(actions);
             }
@@ -405,9 +410,19 @@
                 detailsButton.className = "secondary";
                 detailsButton.textContent = "Détails";
                 detailsButton.addEventListener("click", () => viewFolder(folder.id));
+                const renameButton = document.createElement("button");
+                renameButton.type = "button";
+                renameButton.className = "secondary";
+                renameButton.textContent = "Renommer";
+                renameButton.addEventListener("click", () => renameFolder(folder.id, folder.name));
+                const deleteButton = document.createElement("button");
+                deleteButton.type = "button";
+                deleteButton.className = "danger";
+                deleteButton.textContent = "Supprimer";
+                deleteButton.addEventListener("click", () => deleteFolder(folder.id, folder.name));
                 const group = document.createElement("div");
                 group.className = "actions";
-                group.append(openButton, detailsButton);
+                group.append(openButton, detailsButton, renameButton, deleteButton);
                 actions.appendChild(group);
                 row.appendChild(actions);
             }
@@ -494,6 +509,42 @@
                 currentDownload = null;
                 await refreshFiles();
             }
+        }
+
+        async function renameFile(id, currentName) {
+            const name = window.prompt("Nouveau nom du fichier :", currentName);
+            if (name === null || !name.trim()) return;
+            const response = await execute(() => request(`/files/${encodeURIComponent(id)}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name: name.trim() })
+            }));
+            if (response?.ok) await refreshFiles();
+        }
+
+        async function renameFolder(id, currentName) {
+            const name = window.prompt("Nouveau nom du dossier :", currentName);
+            if (name === null || !name.trim()) return;
+            const response = await execute(() => request(`/folders/${encodeURIComponent(id)}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name: name.trim() })
+            }));
+            if (response?.ok) {
+                folderStack = folderStack.map((folder) =>
+                    folder.id === id ? { ...folder, name: name.trim() } : folder
+                );
+                renderFolderBreadcrumb();
+                await refreshContents();
+            }
+        }
+
+        async function deleteFolder(id, name) {
+            if (!window.confirm(`Supprimer définitivement le dossier « ${name} » ?`)) return;
+            const response = await execute(() =>
+                request(`/folders/${encodeURIComponent(id)}`, { method: "DELETE" })
+            );
+            if (response?.ok) await refreshContents();
         }
 
         document.getElementById("saveBase").addEventListener("click", () => {
