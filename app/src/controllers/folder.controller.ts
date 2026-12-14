@@ -32,7 +32,7 @@ async function getFolderById(req: Request, res: Response) {
 
 async function getAllFolders(req: Request, res: Response) {
     try {
-        const parentId = typeof req.query.parentId === 'string' ? req.query.parentId : null;
+        const parentId = req.query.parentId as string || null;
         const folders = await folderServices.getAllFolders(parentId, res.locals.userId);
         if (!folders) {
             return res.status(404).json({ message: 'Parent folder not found' });

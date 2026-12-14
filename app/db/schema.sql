@@ -20,13 +20,11 @@ CREATE TABLE IF NOT EXISTS files (
 
 CREATE TABLE IF NOT EXISTS nodes (
     id        UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    file_id   UUID UNIQUE,
+    element_id   UUID UNIQUE,
     type      TEXT NOT NULL,
     name      TEXT NOT NULL,
     parent_id UUID,
     user_id   UUID NOT NULL,
-    CONSTRAINT nodes_file_id_fkey
-    FOREIGN KEY (user_id ) REFERENCES files(id),
     CONSTRAINT nodes_parent_id_fkey
     FOREIGN KEY (parent_id) REFERENCES nodes(id),
     CONSTRAINT nodes_user_id_fkey
@@ -37,6 +35,5 @@ CREATE TABLE IF NOT EXISTS folders (
     id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id    UUID REFERENCES users(id),
     name       TEXT NOT NULL,
-    parent_id  UUID REFERENCES nodes(id) ON DELETE CASCADE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );

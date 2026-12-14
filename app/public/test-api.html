@@ -126,7 +126,7 @@
             </div>
             <div class="table-wrap">
                 <table>
-                    <thead><tr><th>Nom</th><th>ID</th><th>Actions</th></tr></thead>
+                    <thead><tr><th>Nom</th><th>ID du dossier</th><th>Actions</th></tr></thead>
                     <tbody id="folderList"><tr><td colspan="3" class="muted">Aucune liste chargée.</td></tr></tbody>
                 </table>
             </div>
@@ -395,7 +395,7 @@
             for (const folder of folders) {
                 const row = tbody.insertRow();
                 addCell(row, folder.name);
-                addCell(row, folder.id, "mono");
+                addCell(row, folder.element_id, "mono");
                 const actions = document.createElement("td");
                 const openButton = document.createElement("button");
                 openButton.type = "button";
@@ -409,17 +409,19 @@
                 detailsButton.type = "button";
                 detailsButton.className = "secondary";
                 detailsButton.textContent = "Détails";
-                detailsButton.addEventListener("click", () => viewFolder(folder.id));
+                detailsButton.addEventListener("click", () => viewFolder(folder.element_id));
                 const renameButton = document.createElement("button");
                 renameButton.type = "button";
                 renameButton.className = "secondary";
                 renameButton.textContent = "Renommer";
-                renameButton.addEventListener("click", () => renameFolder(folder.id, folder.name));
+                renameButton.addEventListener("click", () =>
+                    renameFolder(folder.element_id, folder.id, folder.name)
+                );
                 const deleteButton = document.createElement("button");
                 deleteButton.type = "button";
                 deleteButton.className = "danger";
                 deleteButton.textContent = "Supprimer";
-                deleteButton.addEventListener("click", () => deleteFolder(folder.id, folder.name));
+                deleteButton.addEventListener("click", () => deleteFolder(folder.element_id, folder.name));
                 const group = document.createElement("div");
                 group.className = "actions";
                 group.append(openButton, detailsButton, renameButton, deleteButton);
@@ -522,17 +524,17 @@
             if (response?.ok) await refreshFiles();
         }
 
-        async function renameFolder(id, currentName) {
+        async function renameFolder(folderId, nodeId, currentName) {
             const name = window.prompt("Nouveau nom du dossier :", currentName);
             if (name === null || !name.trim()) return;
-            const response = await execute(() => request(`/folders/${encodeURIComponent(id)}`, {
+            const response = await execute(() => request(`/folders/${encodeURIComponent(folderId)}`, {
                 method: "PATCH",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ name: name.trim() })
             }));
             if (response?.ok) {
                 folderStack = folderStack.map((folder) =>
-                    folder.id === id ? { ...folder, name: name.trim() } : folder
+                    folder.id === nodeId ? { ...folder, name: name.trim() } : folder
                 );
                 renderFolderBreadcrumb();
                 await refreshContents();
@@ -608,7 +610,7 @@
             }));
             if (response?.ok) {
                 document.getElementById("folderName").value = "";
-                await refreshContents();
+                await refreshContents(false);
             }
         });
 
@@ -635,7 +637,7 @@
             const parentId = currentFolderId();
             if (parentId) form.append("parentId", parentId);
             const response = await execute(() => request("/files/upload", { method: "POST", body: form }));
-            if (response?.ok) await refreshContents();
+            if (response?.ok) await refreshContents(false);
         });
 
         document.getElementById("downloadFile").addEventListener("click", () => {

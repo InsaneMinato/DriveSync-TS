@@ -9,7 +9,7 @@ async function createFolder(name: string, parentId: string | null, userId: strin
 			throw new AppError('Parent folder is not found', 404);
 
 	}
-	const folderData = await folderRepository.createFolder(name, parentId, userId);
+	const folderData = await folderRepository.createFolder(name, userId);
 	try {
 		await nodeRepository.insert('folder', name, parentId, userId, folderData.id);
 	} catch (err: Error | any) {
@@ -40,7 +40,7 @@ async function getAllFolders(parentId: string | null, userId: string) {
 		if (parentId && !await nodeRepository.findOwnedFolder(parentId, userId)) {
 			return null;
 		}
-		return await folderRepository.findAll(parentId, userId);
+		return await nodeRepository.findAllFolders(parentId, userId);
 	} catch (err: Error | any) {
 		console.error('Error', err, ', message:', err?.message);
 		throw err;
@@ -51,12 +51,21 @@ async function deleteFolder(id: string, userId: string) {
 	const folder = await folderRepository.findById(id, userId);
 	if(!folder)
 		throw new AppError('Folder not found', 404);
+	const deletedFolder = await folderRepository.deleteFolder(id, userId);
+	if(!deletedFolder)
+		throw new AppError('Folder not found', 404);
 	try {
-		return await folderRepository.deleteFolder(id, userId);
+		await nodeRepository.deleteNode(id, userId);
 	} catch (err: Error | any) {
-		console.error('Error', err, ', message:', err?.message);
+		const newFolder = await folderRepository.createFolder(folder.name, userId).catch((cleanupErr: Error | any) => {
+			console.error('Error during cleanup', cleanupErr, ', message:', cleanupErr?.message);
+		});
+		nodeRepository.changeElementId(folder.id, newFolder.id, userId).catch((cleanupErr: Error | any) => {
+			console.error('Error during cleanup', cleanupErr, ', message:', cleanupErr?.message);
+		});
 		throw err;
 	}
+	return deletedFolder;
 }
 
 async function renameFolder(id: string, newName: string, userId: string) {

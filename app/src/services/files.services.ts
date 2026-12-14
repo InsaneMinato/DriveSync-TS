@@ -19,7 +19,7 @@ async function upload(file: { buffer: Buffer; size: number }, name: string, user
 	const fileData = await fileRepo.upload(file.buffer, trimmedName);
 
 	try {
-		await nodeRepo.insert('file', trimmedName, parentId, userId, parentId);
+		await nodeRepo.insert('file', trimmedName, parentId, userId, fileData.id);
 	} catch (err: Error | any) {
 		await fileRepo.deleteById(fileData.id, userId).catch((cleanupErr: Error | any) => {
 			console.error('Error during cleanup', cleanupErr, ', message:', cleanupErr?.message);
