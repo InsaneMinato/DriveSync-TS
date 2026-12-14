@@ -24,17 +24,17 @@ CREATE TABLE IF NOT EXISTS nodes (
     type      TEXT NOT NULL,
     name      TEXT NOT NULL,
     parent_id UUID,
-    owner_id  UUID NOT NULL,
+    user_id   UUID NOT NULL,
     CONSTRAINT nodes_file_id_fkey
-    FOREIGN KEY (file_id) REFERENCES files(id),
+    FOREIGN KEY (user_id ) REFERENCES files(id),
     CONSTRAINT nodes_parent_id_fkey
     FOREIGN KEY (parent_id) REFERENCES nodes(id),
-    CONSTRAINT nodes_owner_id_fkey
-    FOREIGN KEY (owner_id) REFERENCES users(id)
+    CONSTRAINT nodes_user_id_fkey
+    FOREIGN KEY (user_id) REFERENCES users(id)
 );
 
 CREATE TABLE IF NOT EXISTS folders (
-                                       id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id    UUID REFERENCES users(id),
     name       TEXT NOT NULL,
     parent_id  UUID REFERENCES nodes(id) ON DELETE CASCADE,

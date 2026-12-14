@@ -1,59 +1,59 @@
 import pool from '../config/db';
 
-async function createFolder(name: string, parentId: string | null, ownerId: string) {
+async function createFolder(name: string, parentId: string | null, userId: string) {
     const { rows } = await pool.query(
-        'INSERT INTO nodes (name, parent_id, owner_id, type) VALUES ($1, $2, $3, $4) RETURNING id',
-        [name, parentId, ownerId, 'folder']
+        'INSERT INTO nodes (name, parent_id, user_id, type) VALUES ($1, $2, $3, $4) RETURNING id',
+        [name, parentId, userId, 'folder']
     );
     return rows[0];
 }
 
-async function findById(id: string, ownerId: string) {
+async function findById(id: string, userId: string) {
     const { rows } = await pool.query(
-        `SELECT id, name, parent_id, owner_id, type
+        `SELECT id, name, parent_id, user_id, type
          FROM nodes
-         WHERE id = $1 AND owner_id = $2 AND type = 'folder'`,
-        [id, ownerId]
+         WHERE id = $1 AND user_id = $2 AND type = 'folder'`,
+        [id, userId]
     );
     return rows[0];
 }
 
-async function findOwnedFolder(id: string, ownerId: string) {
+async function findOwnedFolder(id: string, userId: string) {
     const { rows } = await pool.query(
         `SELECT id
          FROM nodes
-         WHERE id = $1 AND owner_id = $2 AND type = 'folder'`,
-        [id, ownerId]
+         WHERE id = $1 AND user_id = $2 AND type = 'folder'`,
+        [id, userId]
     );
     return rows[0];
 }
 
-async function findAll(parentId: string | null, ownerId: string) {
+async function findAll(parentId: string | null, userId: string) {
     const { rows } = await pool.query(
-        `SELECT id, name, parent_id, owner_id, type
+        `SELECT id, name, parent_id, user_id, type
          FROM nodes
-        WHERE parent_id IS NOT DISTINCT FROM $1 AND owner_id = $2 AND type = 'folder'`,
-        [parentId, ownerId]
+         WHERE parent_id IS NOT DISTINCT FROM $1 AND user_id = $2 AND type = 'folder'`,
+        [parentId, userId]
     );
     return rows;
 }
-async function deleteFolder(id: string, ownerId: string) {
+async function deleteFolder(id: string, userId: string) {
     const { rows } = await pool.query(
         `DELETE FROM folders
-         WHERE id = $1 AND owner_id = $2
+         WHERE id = $1 AND user_id = $2
          RETURNING id`,
-        [id, ownerId]
+        [id, userId]
     );
     return rows[0];
 }
 
-async function renameFolder(id: string, newName: string, ownerId: string) {
+async function renameFolder(id: string, newName: string, userId: string) {
     const { rows } = await pool.query(
         `UPDATE nodes
          SET name = $2
-         WHERE id = $1 AND owner_id = $3 AND type = 'folder'
+         WHERE id = $1 AND user_id = $3 AND type = 'folder'
          RETURNING id, name`,
-        [id, newName, ownerId]
+        [id, newName, userId]
     );
     return rows[0];
 }

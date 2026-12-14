@@ -8,55 +8,55 @@ async function upload(file: Buffer, name: string){
     return rows[0];
 }
 
-async function findById(id: string, ownerId: string) {
+async function findById(id: string, user_id: string) {
     const { rows } = await pool.query(
         `SELECT f.id, f.file, f.name, f.created_at
          FROM files f
          JOIN nodes n ON n.file_id = f.id
-         WHERE f.id = $1 AND n.owner_id = $2 AND n.type = 'file'`,
-        [id, ownerId]
+         WHERE f.id = $1 AND n.user_id = $2 AND n.type = 'file'`,
+        [id, user_id ]
     );
     return rows[0];
 }
 
-async function deleteById(id: string, ownerId: string) {
+async function deleteById(id: string, user_id: string) {
     const { rows } = await pool.query(
         `WITH owned_node AS (
              DELETE FROM nodes
-             WHERE file_id = $1 AND owner_id = $2 AND type = 'file'
+             WHERE file_id = $1 AND user_id = $2 AND type = 'file'
              RETURNING file_id
          )
          DELETE FROM files f
          USING owned_node n
          WHERE f.id = n.file_id
          RETURNING f.id`,
-        [id, ownerId]
+        [id, user_id ]
     )
     return rows[0];
 }
 
-async function findAll(parentId: string | null, ownerId: string) {
+async function findAll(parentId: string | null, user_id: string) {
     const { rows } = await pool.query(
         `SELECT f.id, f.name, f.created_at
          FROM files f
          JOIN nodes n ON n.file_id = f.id
-         WHERE n.owner_id = $2
+         WHERE n.user_id = $2
            AND n.type = 'file'
            AND n.parent_id IS NOT DISTINCT FROM $1
          ORDER BY f.created_at DESC`,
-        [parentId, ownerId]
+        [parentId, user_id]
     );
     return rows;
 }
 
-async function renameFile(id: string, newName: string, ownerId: string) {
+async function renameFile(id: string, newName: string, user_id: string) {
     const { rows } = await pool.query(
         `UPDATE files f
          SET name = $2
          FROM nodes n
-         WHERE f.id = n.file_id AND n.id = $1 AND n.owner_id = $3 AND n.type = 'file'
+         WHERE f.id = n.file_id AND n.id = $1 AND n.user_id = $3 AND n.type = 'file'
          RETURNING f.id, f.name`,
-        [id, newName, ownerId]
+        [id, newName, user_id]
     );
     return rows[0];
 }
