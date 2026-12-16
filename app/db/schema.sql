@@ -10,30 +10,29 @@ CREATE TABLE IF NOT EXISTS users (
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE IF NOT EXISTS files (
+CREATE TABLE IF NOT EXISTS folders (
     id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    file       BYTEA NOT NULL,
+    user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     name       TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 
+CREATE TABLE IF NOT EXISTS files (
+    id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    data       BYTEA NOT NULL,
+    name       TEXT NOT NULL,
+    size       BIGINT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE TABLE IF NOT EXISTS nodes (
-    id        UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    element_id   UUID UNIQUE,
-    type      TEXT NOT NULL,
-    name      TEXT NOT NULL,
-    parent_id UUID,
-    user_id   UUID NOT NULL,
-    CONSTRAINT nodes_parent_id_fkey
-    FOREIGN KEY (parent_id) REFERENCES nodes(id),
-    CONSTRAINT nodes_user_id_fkey
-    FOREIGN KEY (user_id) REFERENCES users(id)
-);
-
-CREATE TABLE IF NOT EXISTS folders (
     id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id    UUID REFERENCES users(id),
+    type       TEXT NOT NULL CHECK (type IN ('folder', 'file')),
     name       TEXT NOT NULL,
+    parent_id  UUID REFERENCES nodes(id) ON DELETE CASCADE,
+    user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    element_id UUID NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE INDEX IF NOT EXISTS nodes_parent_id_idx ON nodes(parent_id);
+CREATE INDEX IF NOT EXISTS nodes_user_id_idx   ON nodes(user_id);

@@ -1,7 +1,7 @@
 import {Response, Request} from 'express';
+import isProduction from '../config/env';
 
 export default function errorHandler(err: any, req: Request, res: Response, next: Function) {
-    const { isProduction } = require('../config/env');
     const status = err.status || 500;
     if (status >= 500) console.error(err);
 

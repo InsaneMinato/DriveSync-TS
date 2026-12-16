@@ -67,4 +67,4 @@ async function changeElementId(oldElementId: string, newElementId: string, userI
     return rows[0];
 }
 
-export { insert, findById, findOwnedFolder, deleteNode, renameNode, findAllFolders, findAllFiles, changeElementId };
+export default { insert, findById, findOwnedFolder, deleteNode, renameNode, findAllFolders, findAllFiles, changeElementId };

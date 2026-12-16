@@ -101,8 +101,8 @@
             <label for="file">Fichier (5 Mo maximum)
                 <input id="file" type="file">
             </label>
-            <label for="fileName" style="margin-top: 12px">Nom enregistré (3 caractères minimum)
-                <input id="fileName" minlength="3" placeholder="Nom du fichier">
+            <label for="fileName" style="margin-top: 12px">Nom enregistré
+                <input id="fileName" minlength="1" placeholder="Nom du fichier">
             </label>
             <div class="actions">
                 <button id="upload" type="button">Envoyer</button>
@@ -627,12 +627,16 @@
                 await execute(() => { throw new Error("Sélectionnez un fichier à envoyer."); });
                 return;
             }
+            if (!name) {
+                await execute(() => { throw new Error("Saisissez un nom pour le fichier."); });
+                return;
+            }
             if (file.size > MAX_FILE_SIZE) {
                 await execute(() => { throw new Error("Le fichier dépasse la limite de 5 Mo."); });
                 return;
             }
             const form = new FormData();
-            form.append("fichier", file);
+            form.append("file", file);
             form.append("name", name);
             const parentId = currentFolderId();
             if (parentId) form.append("parentId", parentId);

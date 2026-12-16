@@ -2,21 +2,18 @@ import fileRepo from '../repositories/file.repository';
 import nodeRepo from '../repositories/nodes.repository';
 import AppError from "../utils/AppError";
 
-async function upload(file: { buffer: Buffer; size: number }, name: string, userId: string, parentId: string | null){
-	if(!file?.buffer?.length)
-		throw new AppError('File is empty', 400);
-
+async function upload(buffer: Buffer, size: number, name: string, userId: string, parentId: string | null){
 	const trimmedName = name?.trim();
 	if(!trimmedName)
 		throw new AppError('File name is empty or invalid', 400);
-
+	
 	if(parentId !== null){
 		const parentFolder = await nodeRepo.findOwnedFolder(parentId, userId);
 		if(!parentFolder)
 			throw new AppError('Parent folder is not found', 404);
 	}
 
-	const fileData = await fileRepo.upload(file.buffer, trimmedName);
+	const fileData = await fileRepo.upload(buffer, trimmedName, size);
 
 	try {
 		await nodeRepo.insert('file', trimmedName, parentId, userId, fileData.id);
@@ -38,17 +35,19 @@ async function getFileById(id: string, userId: string){
 	}
 }
 
-async function deleteById(id: string, userId: string){
+async function deleteById(id: string, userId: string) {
 	const file = await fileRepo.findById(id, userId);
 	if(!file)
-		throw new AppError('File not found', 404);
-
+		throw new AppError('Folder not found', 404);
+	const deletedFile = await fileRepo.deleteById(id, userId);
+	if(!deletedFile)
+		throw new AppError('Folder not found', 404);
 	try {
-		return await fileRepo.deleteById(id, userId);
+		await nodeRepo.deleteNode(id, userId);
 	} catch (err: Error | any) {
-		console.error('Error', err, ', message:', err?.message);
 		throw err;
 	}
+	return deletedFile;
 }
 
 async function getAllFiles(parentId: string | null, userId: string){
@@ -56,7 +55,6 @@ async function getAllFiles(parentId: string | null, userId: string){
 		const parentFolder = await nodeRepo.findOwnedFolder(parentId, userId);
 		if(!parentFolder)
 			throw new AppError('Parent folder is not found', 404);
-
 	}
 	try {
 		return await fileRepo.findAll(parentId, userId);
