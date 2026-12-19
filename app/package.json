@@ -5,12 +5,11 @@
   "license": "ISC",
   "author": "minsane",
   "type": "commonjs",
-  "main": "backend/src/app.ts",
+  "main": "frontend/index.tsx",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "node src/server.js",
-    "build": "tsc",
-    "dev": "tsx watch src/server.ts"
+    "dev": "concurrently \"npm:dev:server\" \"npm:dev:client\"",
+    "dev:server": "tsx watch src/server.ts",
+    "dev:client": "vite --config frontend/vite.config.ts"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
@@ -21,6 +20,9 @@
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.5.0",
     "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -32,7 +34,12 @@
     "@types/multer": "^2.3.0",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^10.1.0",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
   }
 }
