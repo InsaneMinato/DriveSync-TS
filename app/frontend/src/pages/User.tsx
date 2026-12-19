@@ -1,17 +1,29 @@
+import { useNavigate } from 'react-router-dom';
 import api from '../api/api'
 
 export default function User() {
+  const navigate = useNavigate();
   return (
     <div>
       <h1>Login</h1>
-      <form>
+      <form onSubmit={async (event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        const email = formData.get('email');
+        const password = formData.get('password');
+        if (typeof email !== 'string' || typeof password !== 'string') {
+            throw new Error('Email and password are required.');
+        }
+        await handleLogin(email, password)
+        navigate('/drive');
+      }}>
         <div>
           <label htmlFor="email">Email</label>
-          <input type="email" id="email" />
+          <input type="email" id="email" name="email" required />
         </div>
         <div>
           <label htmlFor="password">Password</label>
-          <input type="password" id="password" />
+          <input type="password" id="password" name="password" required />
         </div>
         <button type="submit">Login</button>
       </form>
@@ -28,17 +40,3 @@ async function handleLogin(email: string, password: string) {
     throw err;
   }
 }
-
-/*<form
-        onSubmit={async (event) => {
-          event.preventDefault();
-          const formData = new FormData(event.currentTarget);
-          const email = formData.get('email');
-          const password = formData.get('password');
-
-          if (typeof email !== 'string' || typeof password !== 'string') {
-            throw new Error('Email and password are required.');
-          }
-
-          await handleLogin(email, password);
-        }}*/
