@@ -5,7 +5,6 @@ import { useSession } from '../hooks/useSession';
 
 export default function User() {
   const navigate = useNavigate();
-
   const { checkingSession, isAuthenticated } = useSession();
 
 	if (checkingSession) {
