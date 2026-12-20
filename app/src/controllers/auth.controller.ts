@@ -6,7 +6,7 @@ const cookieOptions: CookieOptions= {
     httpOnly: true,
     sameSite: 'lax',
     secure: env.isProduction,
-    maxAge: 7 * 24 * 60 * 60 * 1000
+    maxAge: env.tokenExpiresInSeconds * 1000,
 };
 
 async function register(req: Request, res: Response, next: NextFunction) {
@@ -29,9 +29,25 @@ async function login(req: Request, res: Response, next: NextFunction) {
     }
 }
 
-async function logout(req: Request, res: Response) {
-    res.clearCookie('token', cookieOptions);
-    res.status(204).end();
+async function currentUser(req: Request, res: Response, next: NextFunction) {
+    try {
+        const user = await authService.getUserById(res.locals.userId);
+        res.status(200).json(user);
+    } catch (err) {
+        next(err);
+    }
 }
 
-export default { register, login, logout };
+async function logout(req: Request, res: Response) {
+    res.clearCookie('token', cookieOptions);
+    try {
+        await authService.logout(req.cookies.token);
+        res.status(204).end();
+    } catch (err) {
+        console.error('Error during logout:', err);
+        res.status(500).end();
+    }
+    
+}
+
+export default { register, login, currentUser, logout };

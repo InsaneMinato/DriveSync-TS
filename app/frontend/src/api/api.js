@@ -6,6 +6,10 @@ class Api {
         return this.fetch('/auth/login', { method: 'POST', body });
     }
 
+    static getCurrentUser() {
+        return this.fetch('/auth/me');
+    }
+
     static register(username, email, password) {
         const body = { username, email, password };
         return this.fetch('/auth/register', { method: 'POST', body });
@@ -28,17 +32,39 @@ class Api {
         ]);
 
         return [...files, ...folders];
-
     }
 
+    static async uploadFile(file, parent = null) {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('name', file.name); 
+        if (parent) {
+            formData.append('parentId', parent);
+        }
+
+        return this.fetch('/files/upload', { method: 'POST', body: formData });
+    }
+
+    static async createFolder(name, parent = null) {
+        const body = { name };
+        if (parent) {
+            body.parentId = parent;
+        }
+
+        return this.fetch('/folders', { method: 'POST', body });
+    }
+    
     static async fetch(endpoint, option = {}){
         const opts = { method: option.method || 'GET', credentials: 'same-origin', headers: {} };
         if (option.body !== undefined) {
-            opts.headers['Content-Type'] = 'application/json';
-            opts.body = JSON.stringify(option.body);
+             if (option.body instanceof FormData) {
+                opts.body = option.body;
+            } else {
+                opts.headers['Content-Type'] = 'application/json';
+                opts.body = JSON.stringify(option.body);
+            }
         }
-        const url = this.API_URL + endpoint;
-        const res = await fetch(url , opts);
+        const res = await fetch(this.API_URL + endpoint , opts);
         const text = await res.text();
         let data = null;
         if (text) {

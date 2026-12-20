@@ -2,6 +2,7 @@ import Router from 'express';
 import z from 'zod';
 import authController from '../controllers/auth.controller';
 import { validate } from "../middlewares/validate";
+import { requireAuth } from '../middlewares/requireAuth';
 
 export const authRouter = Router();
 
@@ -18,4 +19,5 @@ const loginSchema = z.object({
 
 authRouter.post('/register', validate(registerSchema), authController.register);
 authRouter.post('/login', validate(loginSchema), authController.login);
+authRouter.get('/me', requireAuth, authController.currentUser);
 authRouter.post('/logout', authController.logout);

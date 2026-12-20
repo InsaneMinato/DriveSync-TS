@@ -19,7 +19,7 @@ async function runServer() {
         console.log('Script de schéma exécuté avec succès');
     });
     const server = app.listen(env.port, () => {
-        console.log(`DriveSync démarré sur http://localhost:${env.port}`);
+        console.log(`DriveSync démarré`);
     });
 
     process.on('SIGTERM', async () => {

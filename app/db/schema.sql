@@ -25,6 +25,14 @@ CREATE TABLE IF NOT EXISTS files (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS tokens (
+    id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token      TEXT UNIQUE NOT NULL,
+    expires_at TIMESTAMPTZ NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS nodes (
     id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     type       TEXT NOT NULL CHECK (type IN ('folder', 'file')),

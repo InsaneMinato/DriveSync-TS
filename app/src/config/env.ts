@@ -14,12 +14,8 @@ const db = {
     password: process.env.DB_PASSWORD,
 };
 
-const configuredJwtSecret = process.env.JWT_SECRET;
-if (!configuredJwtSecret) {
-    throw new Error('JWT_SECRET environment variable is required');
-}
-const jwtSecret: string = configuredJwtSecret;
+const tokenExpiresInSeconds = Number(process.env.TOKEN_EXPIRES_IN) || 3600;
 const storageDir = process.env.STORAGE_DIR || './storage';
 const isProduction = process.env.NODE_ENV === 'production';
 
-export default { port, db, jwtSecret, storageDir, isProduction };
+export default { port, db, tokenExpiresInSeconds, storageDir, isProduction };

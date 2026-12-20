@@ -1,8 +1,21 @@
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Navigate, useNavigate } from 'react-router-dom';
 import api from '../api/api'
+import { useSession } from '../hooks/useSession';
 
 export default function User() {
   const navigate = useNavigate();
+
+  const { checkingSession, isAuthenticated } = useSession();
+
+	if (checkingSession) {
+		return <div>Loading...</div>;
+	}
+
+	if (isAuthenticated) {
+		return <Navigate to="/drive" replace />;
+	}
+	
   return (
     <div>
       <h1>Login</h1>

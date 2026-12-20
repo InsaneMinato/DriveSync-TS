@@ -1,26 +1,21 @@
-import jwt from 'jsonwebtoken';
-import env from '../config/env';
+import userRepo from '../repositories/user.repository';
 import AppError from '../utils/AppError';
 import { Request, Response } from 'express';
 
-export function requireAuth(req: Request, res: Response, next: any) {
-    const token: any = req.cookies?.token;
+export async function requireAuth(req: Request, res: Response, next: any) {
+    const token = req.cookies?.token;
     if(!token){
         return next(new AppError('Authentification requise', 401))
     }
 
     try{
-        const payload = jwt.verify(token, env.jwtSecret);
-        if(typeof payload === 'string' || typeof payload.sub?.toString() !== 'string'){
-            console.error('Payload is not an object or sub is not a string:', payload.sub);
-            return next(new AppError('Token invalide', 401));
-        }
-        res.locals.userId = payload.sub;
-        return next();
-    } catch (error) {
-        if(error instanceof jwt.JsonWebTokenError){
+        const session = await userRepo.findToken(token);
+        if(!session || session.expires_at.getTime() <= Date.now()){
             return next(new AppError('Token invalide ou expiré', 401));
         }
+        res.locals.userId = session.user_id;
+        return next();
+    } catch (error) {
         return next(error);
     }
 }
