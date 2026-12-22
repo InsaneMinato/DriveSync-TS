@@ -19,6 +19,9 @@ class Api {
         return this.fetch('/auth/logout', { method: 'POST' });
     }
 
+    /**
+     * @param {string | null} [parent]
+     */
     static async getDrive(parent = null) {
         const params = new URLSearchParams();
         if (parent)
@@ -34,6 +37,10 @@ class Api {
         return [...files, ...folders];
     }
 
+    /**
+     * @param {File} file
+     * @param {string | null} [parent]
+     */
     static async uploadFile(file, parent = null) {
         const formData = new FormData();
         formData.append('file', file);
@@ -45,6 +52,9 @@ class Api {
         return this.fetch('/files/upload', { method: 'POST', body: formData });
     }
 
+    /**
+     * @param {string | null} [parent]
+     */
     static async createFolder(name, parent = null) {
         const body = { name };
         if (parent) {

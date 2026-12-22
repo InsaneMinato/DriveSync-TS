@@ -1,18 +1,23 @@
 import { useEffect, useState } from 'react';
 import api from '../api/api'
-import { Navigate } from 'react-router-dom';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import { useSession } from '../hooks/useSession';
 import { useRef } from 'react';
 
 export default function Drive() {
 	const fileInputRef = useRef<HTMLInputElement>(null);
 	const [data, setData] = useState<any[]>([]);
+	const [searchParams, setSearchParams] = useSearchParams();
+	const { checkingSession, isAuthenticated } = useSession();
+
+	const parentId = searchParams.get('folder');
+	const openFolder = (id: string) => setSearchParams({ folder: id });
 
 	useEffect(() => {
-		void loadDrive().then(setData);
-	}, []);
+		if (!isAuthenticated) return;
+    	void loadDrive(parentId).then(setData);
+	}, [parentId]);
 
-	const { checkingSession, isAuthenticated } = useSession();
 
 	if (checkingSession) {
 		return <div>Loading...</div>;
@@ -27,20 +32,27 @@ export default function Drive() {
 			<div>
 				<ul>
 					{data.map((item) => (
-						<li key={item.id}>{item.name}</li>
+						<li key={item.id} onClick={() => openFolder(item.id)}>
+							{item.name}
+						</li>
 					))}
 				</ul>
 			</div>
 			<div>
-				 <input
+				<input
 					type="file"
 					ref={fileInputRef}
 					style={{ display: 'none' }}
-					onChange={(e) => handleFileChange(e, setData)}
-					/>
-					<button type="button" onClick={() => fileInputRef.current?.click()}>
+					onChange={(e) => { handleFileChange(e, setData, parentId) }}
+				/>
+				<button type="button" onClick={() => fileInputRef.current?.click()}>
 					Upload File
-					</button>
+				</button>
+			</div>
+			<div>
+				<button type="button" onClick={() => handleCreateFolder(setData, parentId)}>
+					New Folder
+				</button>
 			</div>
 			<div>
 				<button type="button" onClick={async () => {
@@ -52,28 +64,40 @@ export default function Drive() {
 	);
 }
 
-async function loadDrive() {
-	try {
-		const data = await api.getDrive();
-		console.log('Drive data:', data);
-		return data;
-	} catch (err) {
-		console.error('Failed to load drive data:', err);
-		return [];
-	}
+async function loadDrive(parentId?: string | null) {
+    try {
+        return await api.getDrive(parentId ?? null);
+    } catch (err) {
+        console.error('Failed to load drive data:', err);
+        return [];
+    }
 }
 
-async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>, setData: React.Dispatch<React.SetStateAction<any[]>>) {
+async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>, setData: React.Dispatch<React.SetStateAction<any[]>>, parentId?: string | null) {
   const file = e.target.files?.[0];
   if (!file) return;
 
   try {
-    await api.uploadFile(file);
-    const data = await loadDrive();
+	await api.uploadFile(file, parentId ?? null);
+	const data = await loadDrive(parentId);
     setData(data);
   } catch (err) {
     console.error('Upload failed:', err);
   } finally {
     e.target.value = '';
+  }
+}
+
+
+async function handleCreateFolder(setData: React.Dispatch<React.SetStateAction<any[]>>, parentId?: string | null) {
+  const folderName = prompt('Enter folder name:');
+  if (!folderName) return;
+
+  try {
+	await api.createFolder(folderName, parentId ?? null);
+	const data = await loadDrive(parentId);
+	setData(data);
+  } catch (err) {
+	console.error('Create folder failed:', err);
   }
 }
