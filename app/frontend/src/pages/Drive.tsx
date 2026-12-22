@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import api from '../api/api'
-import { Navigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useSession } from '../hooks/useSession';
 import { useRef } from 'react';
 
@@ -9,6 +9,7 @@ export default function Drive() {
 	const [data, setData] = useState<any[]>([]);
 	const [searchParams, setSearchParams] = useSearchParams();
 	const { checkingSession, isAuthenticated } = useSession();
+	const navigate = useNavigate();
 
 	const parentId = searchParams.get('folder');
 	const openFolder = (id: string) => setSearchParams({ folder: id });
@@ -16,8 +17,15 @@ export default function Drive() {
 	useEffect(() => {
 		if (!isAuthenticated) return;
     	void loadDrive(parentId).then(setData);
-	}, [parentId]);
+	}, [parentId, isAuthenticated]);
 
+	const handleItemClick = (item: any) => {
+        if (item.type === 'folder') {
+            openFolder(item.id);
+        } else if (item.type === 'file') {
+            navigate(`/file/${item.id}`);
+        }
+    };
 
 	if (checkingSession) {
 		return <div>Loading...</div>;
@@ -32,8 +40,9 @@ export default function Drive() {
 			<div>
 				<ul>
 					{data.map((item) => (
-						<li key={item.id} onClick={() => openFolder(item.id)}>
-							{item.name}
+						<li key={item.id} onClick={() => handleItemClick(item)}>
+							{item.type === 'folder' ? '📁 ' : '📄 '}
+    						{item.name}
 						</li>
 					))}
 				</ul>
