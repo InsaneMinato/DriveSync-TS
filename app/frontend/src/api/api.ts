@@ -27,7 +27,7 @@ export interface DriveFile {
 		id: string;
 		name: string;
 		parentId?: string | null;
-		data: string | null;
+		content: string | null;
 		[key: string]: unknown;
 }
 
@@ -35,7 +35,6 @@ export interface DriveFolder {
 		id: string;
 		name: string;
 		parentId?: string | null;
-		content: string | null;
 		[key: string]: unknown;
 }
 

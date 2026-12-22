@@ -25,7 +25,14 @@ export default function File() {
     return (
         <div>
             <h1>{file.name}</h1>
-            {typeof file.content === 'string' && <p>{file.content}</p>}
+            {typeof file.content === 'string' && (
+                <pre>{decodeBase64(file.content)}</pre>
+            )}
         </div>
     );
+}
+
+function decodeBase64(base64: string): string {
+    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    return new TextDecoder('utf-8').decode(bytes);
 }
