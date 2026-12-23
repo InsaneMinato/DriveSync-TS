@@ -18,7 +18,7 @@ async function findById(id: string) {
 
 async function findOwnedFolder(parentId: string, userId: string) {
     const { rows } = await pool.query(
-        "SELECT id FROM nodes WHERE id IS NOT DISTINCT FROM $1 AND user_id = $2 AND type = 'folder' ",
+        "SELECT id FROM nodes WHERE element_id = $1 AND user_id = $2 AND type = 'folder' ",
         [parentId, userId]
     );
     return rows[0];
@@ -39,26 +39,6 @@ async function renameNode(elementId: string, newName: string, userId: string) {
     return rows[0];
 }
 
-async function findAllFolders(parentId: string | null, userId: string) {
-    const { rows } = await pool.query(
-        `SELECT id, type, name, parent_id, user_id , element_id
-         FROM nodes 
-         WHERE parent_id IS NOT DISTINCT FROM $1 AND user_id = $2 AND type = 'folder'`,
-        [parentId, userId]
-    );
-    return rows;
-}
-
-async function findAllFiles(parentId: string | null, userId: string) {
-    const { rows } = await pool.query(
-        `SELECT id, type, name, parent_id, user_id, element_id 
-         FROM nodes 
-         WHERE parent_id IS NOT DISTINCT FROM $1 AND user_id = $2 AND type = 'file'`,
-        [parentId, userId]
-    );
-    return rows;
-}
-
 async function changeElementId(oldElementId: string, newElementId: string, userId: string) {
     const { rows } = await pool.query(
         'UPDATE nodes SET element_id = $1 WHERE element_id = $2 AND user_id = $3 RETURNING id',
@@ -67,4 +47,4 @@ async function changeElementId(oldElementId: string, newElementId: string, userI
     return rows[0];
 }
 
-export default { insert, findById, findOwnedFolder, deleteNode, renameNode, findAllFolders, findAllFiles, changeElementId };
+export default { insert, findById, findOwnedFolder, deleteNode, renameNode, changeElementId };

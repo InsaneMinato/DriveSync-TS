@@ -7,20 +7,25 @@ import { useEffect, useState } from 'react';
 export default function File() {
     const { checkingSession, isAuthenticated } = useSession();
     const { id } = useParams<{ id: string }>();
-
+    const [error, setError] = useState(false);
     const [file, setFile] = useState<DriveFile | null>(null);
 
     useEffect(() => {
     if (isAuthenticated && id) {
         api.getFile(id)
             .then((data) => setFile(data))
-            .catch((err) => console.error(err));
+            .catch((err) => {
+                console.error(err);
+                setError(true);
+            });
         }
     }, [isAuthenticated, id]);
 
     if (checkingSession) return <p>Chargement de la session...</p>;
     if (!isAuthenticated) return <Navigate to="/user" replace />;    
     if (!file) return <p>Chargement du fichier...</p>;
+    if (error) return <h1>Erreur lors du chargement du fichier</h1>;
+
 
     return (
         <div>

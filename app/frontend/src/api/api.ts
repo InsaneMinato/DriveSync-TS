@@ -110,6 +110,23 @@ class Api {
 				return this.fetch<DriveFile>(`/files/${fileId}`);
 		}
 
+
+		static async deleteItem(itemId: string, itemType: string): Promise<void> {
+			if (itemType === 'file') {
+				return this.deleteFile(itemId);
+			} else if (itemType === 'folder') {
+				return this.deleteFolder(itemId);
+			}
+		}
+
+		static async deleteFile(fileId: string): Promise<void> {
+				return this.fetch<void>(`/files/${fileId}`, { method: 'DELETE' });
+		}
+
+		static async deleteFolder(folderId: string): Promise<void> {
+				return this.fetch<void>(`/folders/${folderId}`, { method: 'DELETE' });
+		}
+
 		static async fetch<T = unknown>(endpoint: string, option: FetchOptions = {}): Promise<T> {
 				const headers: Record<string, string> = {};
 				const opts: RequestInit = {

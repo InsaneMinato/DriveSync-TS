@@ -42,8 +42,7 @@ async function findAll(parentId: string | null, user_id: string) {
          JOIN nodes n ON n.element_id = f.id
          WHERE n.user_id = $2
            AND n.type = 'file'
-           AND n.parent_id IS NOT DISTINCT FROM $1
-         ORDER BY f.created_at DESC`,
+           AND n.parent_id IS NOT DISTINCT FROM $1`,
         [parentId, user_id]
     );
     return rows;

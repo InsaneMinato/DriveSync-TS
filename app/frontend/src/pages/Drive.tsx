@@ -40,11 +40,26 @@ export default function Drive() {
 			<div>
 				<ul>
 					{data.map((item) => (
-						<li key={item.id} onClick={() => handleItemClick(item)}>
-							{item.type === 'folder' ? '📁 ' : '📄 '}
-    						{item.name}
-						</li>
+						<div key={item.id}>
+							<li onClick={() => handleItemClick(item)}>
+								{item.type === 'folder' ? '📁 ' : '📄 '}
+								{item.name}
+							</li>
+							<button onClick={async () => {
+								if (!window.confirm(`Are you sure you want to delete ${item.name}?`)) {
+									return;
+								}								
+								try {
+									await api.deleteItem(item.id, item.type);
+									const updatedData = await loadDrive(parentId);
+									setData(updatedData);
+								} catch (err) {
+									console.error('Delete failed:', err);
+								}
+							}}>Delete</button>
+						</div>
 					))}
+					
 				</ul>
 			</div>
 			<div>
